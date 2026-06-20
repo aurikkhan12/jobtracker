@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+    <h1>Job Application Tracker</h1>
+    <p class="subtitle">Spring Boot REST API &middot; H2 database &middot; Jsoup scraper &middot; resume matcher</p>
+</header>
+
+<nav class="tabs">
+    <button class="tab active" data-tab="applications">Applications</button>
+    <button class="tab" data-tab="resume">Resume Matcher</button>
+    <button class="tab" data-tab="scraper">Scraped Jobs</button>
+</nav>
+
+<!-- ===== Applications ===== -->
+<section id="applications" class="panel active">
+    <div class="card form-card">
+        <h2 id="form-title">Add an application</h2>
+        <form id="application-form">
+            <input type="hidden" id="app-id">
+            <div class="grid">
+                <label>Company
+                    <input type="text" id="company" required>
+                </label>
+                <label>Position
+                    <input type="text" id="position" required>
+                </label>
+                <label>Status
+                    <select id="status" required>
+                        <option value="SAVED">Saved</option>
+                        <option value="APPLIED" selected>Applied</option>
+                        <option value="INTERVIEWING">Interviewing</option>
+                        <option value="OFFER">Offer</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="ACCEPTED">Accepted</option>
+                    </select>
+                </label>
+                <label>Deadline
+                    <input type="date" id="deadline">
+                </label>
+                <label>Link
+                    <input type="url" id="url" placeholder="https://...">
+                </label>
+                <label class="wide">Notes
+                    <input type="text" id="notes">
+                </label>
+            </div>
+            <div class="actions">
+                <button type="submit" id="submit-btn">Add application</button>
+                <button type="button" id="cancel-edit" class="secondary hidden">Cancel</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Your applications</h2>
+        <table id="applications-table">
+            <thead>
+            <tr>
+                <th>Company</th>
+                <th>Position</th>
+                <th>Status</th>
+                <th>Deadline</th>
+                <th>Link</th>
+                <th>Notes</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="applications-empty" class="empty hidden">No applications yet. Add your first one above.</p>
+    </div>
+</section>
+
+<!-- ===== Resume Matcher ===== -->
+<section id="resume" class="panel">
+    <div class="card">
+        <h2>Resume keyword matcher</h2>
+        <p class="help">Paste a job description and your resume. The app pulls keywords from the
+            posting and shows which ones your resume is missing.</p>
+        <div class="grid">
+            <label class="wide">Job description
+                <textarea id="job-description" rows="10" placeholder="Paste the job posting here..."></textarea>
+            </label>
+            <label class="wide">Your resume
+                <textarea id="resume-text" rows="10" placeholder="Paste your resume here..."></textarea>
+            </label>
+        </div>
+        <div class="actions">
+            <label id="use-ai-wrap" class="inline hidden">
+                <input type="checkbox" id="use-ai"> Also ask Claude for suggestions
+            </label>
+            <button type="button" id="match-btn">Match</button>
+        </div>
+    </div>
+
+    <div id="match-results" class="card hidden">
+        <h2>Results</h2>
+        <div class="score">
+            <span id="match-percentage">0%</span>
+            <span class="score-label"><span id="matched-count">0</span> of <span id="total-count">0</span> keywords covered</span>
+        </div>
+        <div class="keyword-columns">
+            <div>
+                <h3>Missing from your resume</h3>
+                <div id="missing-keywords" class="chips"></div>
+            </div>
+            <div>
+                <h3>Already covered</h3>
+                <div id="matched-keywords" class="chips"></div>
+            </div>
+        </div>
+        <div id="ai-suggestions" class="ai-box hidden">
+            <h3>Claude's suggestions</h3>
+            <pre id="ai-text"></pre>
+        </div>
+    </div>
+</section>
+
+<!-- ===== Scraped Jobs ===== -->
+<section id="scraper" class="panel">
+    <div class="card">
+        <h2>Scraped jobs</h2>
+        <p class="help">Listings pulled automatically from a job board on a schedule. You can also
+            trigger a scrape now. Duplicates are skipped.</p>
+        <div class="actions">
+            <button type="button" id="scrape-btn">Scrape now</button>
+            <span id="scrape-status" class="status-text"></span>
+        </div>
+        <table id="scraped-table">
+            <thead>
+            <tr>
+                <th>Title</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Posted</th>
+                <th>Link</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="scraped-empty" class="empty hidden">Nothing scraped yet. Click "Scrape now".</p>
+    </div>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

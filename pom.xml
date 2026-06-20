@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.6</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.jobtracker</groupId>
+    <artifactId>jobtracker</artifactId>
+    <version>1.0.0</version>
+    <name>jobtracker</name>
+    <description>Job application tracker built across six phases: pure Java, Spring Boot REST,
+        JPA persistence, a Jsoup scraper, a resume keyword matcher, and a web UI.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- This project has two classes with a main() method (the pure-Java console app and
+             the Spring Boot app). Naming the start class removes the ambiguity for the
+             spring-boot-maven-plugin's repackage and run goals. -->
+        <start-class>com.jobtracker.JobTrackerApplication</start-class>
+    </properties>
+
+    <dependencies>
+        <!-- Phase 2: REST controllers, JSON, embedded Tomcat -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Phase 3: JPA / Hibernate -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- Phase 2: request validation (@Valid, @NotBlank, ...) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Phase 4: HTML parsing for the job scraper -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.18.3</version>
+        </dependency>
+
+        <!-- Phase 3: H2 database (file-based, zero setup) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Phase 3: swap to PostgreSQL by uncommenting this and editing application.properties.
+             That single change is the whole switch - nothing else in the code moves. -->
+        <!--
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.jobtracker.JobTrackerApplication</mainClass>
+                </configuration>
+            </plugin>
+
+            <!-- Lets "mvn exec:java" run the Phase 1 pure-Java console app. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>com.jobtracker.console.ConsoleApp</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
