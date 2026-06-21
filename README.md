@@ -41,7 +41,7 @@ clean layering, and the kind of edge-case handling that separates a demo from so
 | 🧱 | **1 · Pure Java** | In-memory CRUD from the terminal using `ArrayList` + `Scanner` — zero frameworks, nothing hidden |
 | 🌐 | **2 · REST API** | Clean `controller → service → repository` layering, full CRUD, bean validation, RFC-9457 error responses |
 | 🗄️ | **3 · Persistence** | JPA/Hibernate entities on a file-based **H2** database (survives restarts); swap to **PostgreSQL** with one config change |
-| 🤖 | **4 · Web scraper** | **Jsoup** HTML parsing on a `@Scheduled` job, with duplicate-skipping and graceful failure when the site is down or changes |
+| 🤖 | **4 · Job search** | Pulls **real listings from the Adzuna API**, filtered by location + field, on a `@Scheduled` job — with duplicate-skipping and graceful failure handling |
 | 📄 | **5 · Resume matcher** | Extracts keywords from a job posting and flags what your resume is missing — with an **optional Claude API** upgrade |
 | 💻 | **6 · Web UI** | Vanilla HTML/CSS/JS: applications table with status badges, deadline highlighting, add/edit form, and the matcher |
 
@@ -75,7 +75,7 @@ flowchart LR
         S["Services<br/>business logic"]
         R["Repositories<br/>Spring Data JPA"]
         SCH["Scheduler<br/>@Scheduled"]
-        SCR["Jsoup scraper"]
+        SCR["Adzuna job search"]
         RM["Resume matcher"]
     end
     DB[("H2 file DB<br/>→ PostgreSQL")]
@@ -124,7 +124,7 @@ sequenceDiagram
 | Language | **Java 21** (LTS) |
 | Framework | **Spring Boot 3.5** — Web, Data JPA, Validation, Scheduling |
 | Persistence | **Spring Data JPA / Hibernate**, **H2** (→ **PostgreSQL**) |
-| Scraping | **Jsoup** |
+| Job data | **Adzuna API** (real listings) · **Jsoup** (HTML cleaning) |
 | AI (optional) | **Claude API** via the JDK `HttpClient` |
 | Testing | **JUnit 5**, **Mockito**, **MockMvc** |
 | Frontend | Vanilla **HTML / CSS / JavaScript** (no build step) |
@@ -145,8 +145,23 @@ cd jobtracker
 ./mvnw spring-boot:run
 ```
 
-Open **http://localhost:8080** 🎉 — the scraper auto-populates the *Scraped Jobs* tab a few seconds
-after startup.
+Open **http://localhost:8080** 🎉 — use the **Find jobs** tab to search real listings by location
+and field.
+
+### Enable live job search (free, ~30 seconds)
+
+The job search uses the [Adzuna API](https://developer.adzuna.com). Register for a free `app_id`
+and `app_key`, then set them as environment variables before running:
+
+```bash
+export ADZUNA_APP_ID=your_app_id
+export ADZUNA_APP_KEY=your_app_key
+./mvnw spring-boot:run
+```
+
+The default search is **software developer internships in Toronto, ON** (change location and field
+in the UI). Without keys the app still runs — the search just reports that keys are needed instead
+of failing.
 
 ### Run the Phase 1 pure-Java console app
 
@@ -189,12 +204,13 @@ Invalid or malformed requests return a consistent RFC-9457 `application/problem+
 { "status": 400, "title": "Bad Request", "detail": "Validation failed", "errors": { "company": "company is required" } }
 ```
 
-### Scraper & resume matcher
+### Job search & resume matcher
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET` | `/api/scraper/jobs` | Scraped listings, newest first |
-| `POST` | `/api/scraper/run` | Scrape now → `{ found, saved, skipped }` |
+| `GET` | `/api/scraper/jobs` | Saved listings, newest first |
+| `POST` | `/api/scraper/run?location=&keywords=` | Search now → `{ found, saved, skipped, message }` |
+| `GET` | `/api/scraper/status` | Whether the jobs API is configured + the default filters |
 | `POST` | `/api/resume/match` | `{ jobDescription, resume, useAi }` → matched / missing keywords + score |
 | `GET` | `/api/resume/ai-status` | Whether the optional Claude integration is enabled |
 
@@ -275,7 +291,7 @@ jobtracker/
 │   ├── service/                     # Phase 2/3 — business logic
 │   ├── controller/                  # Phase 2 — REST endpoints
 │   ├── exception/                   # Phase 2 — 404 / validation / conflict handling
-│   ├── scraper/                     # Phase 4 — Jsoup + @Scheduled + dedup
+│   ├── scraper/                     # Phase 4 — Adzuna API client + @Scheduled + dedup
 │   └── resume/                      # Phase 5 — matcher + optional Claude
 ├── src/main/resources/
 │   ├── application.properties
@@ -289,7 +305,7 @@ jobtracker/
 
 `Java 21` · `Spring Boot` · `REST API design` · `Spring Data JPA / Hibernate` · `relational data modelling`
 · `bean validation` · `centralised exception handling` · `dependency injection` · `scheduled tasks`
-· `web scraping (Jsoup)` · `concurrency & race-condition handling` · `text processing` · `third-party API integration`
+· `external API integration (Adzuna, Claude)` · `concurrency & race-condition handling` · `text processing` · `HTML parsing (Jsoup)`
 · `unit & integration testing (JUnit 5, Mockito, MockMvc)` · `secure front-end coding` · `Git` · `Maven`
 
 ---

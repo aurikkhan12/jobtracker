@@ -254,12 +254,37 @@ function renderChips(containerId, words, cls) {
     }
 }
 
-// ===== Scraper =====
+// ===== Job search =====
+async function initScraper() {
+    try {
+        const status = await api("/api/scraper/status");
+        if (status.defaultLocation) {
+            document.getElementById("job-location").value = status.defaultLocation;
+        }
+        if (!status.configured) {
+            const setup = document.getElementById("scraper-setup");
+            setup.innerHTML =
+                'To fetch live jobs, add free Adzuna API keys from ' +
+                '<a href="https://developer.adzuna.com" target="_blank" rel="noopener">developer.adzuna.com</a> ' +
+                'as <code>ADZUNA_APP_ID</code> and <code>ADZUNA_APP_KEY</code>, then restart the app.';
+            setup.classList.remove("hidden");
+        }
+    } catch {
+        // Best effort — the search still works once the keys are configured.
+    }
+}
+
 document.getElementById("scrape-btn").addEventListener("click", async () => {
     const statusEl = document.getElementById("scrape-status");
-    statusEl.textContent = "Scraping...";
+    const location = document.getElementById("job-location").value.trim();
+    const field = document.getElementById("job-field").value;
+    const internsOnly = document.getElementById("interns-only").checked;
+    const keywords = (field + (internsOnly ? " intern" : "")).trim();
+
+    statusEl.textContent = "Searching...";
     try {
-        const result = await api("/api/scraper/run", { method: "POST" });
+        const params = new URLSearchParams({ location, keywords });
+        const result = await api("/api/scraper/run?" + params.toString(), { method: "POST" });
         statusEl.textContent = result.message;
         loadScrapedJobs();
     } catch (error) {
@@ -297,4 +322,5 @@ async function loadScrapedJobs() {
 // ===== Startup =====
 loadApplications();
 initResumeMatcher();
+initScraper();
 loadScrapedJobs();

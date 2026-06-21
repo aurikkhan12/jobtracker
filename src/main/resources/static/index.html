@@ -9,7 +9,6 @@
 <body>
 <header>
     <h1>Job Application Tracker</h1>
-    <p class="subtitle">Spring Boot REST API &middot; H2 database &middot; Jsoup scraper &middot; resume matcher</p>
 </header>
 
 <nav class="tabs">
@@ -123,16 +122,37 @@
     </div>
 </section>
 
-<!-- ===== Scraped Jobs ===== -->
+<!-- ===== Job Search ===== -->
 <section id="scraper" class="panel">
     <div class="card">
-        <h2>Scraped jobs</h2>
-        <p class="help">Listings pulled automatically from a job board on a schedule. You can also
-            trigger a scrape now. Duplicates are skipped.</p>
+        <h2>Find jobs</h2>
+        <p class="help">Search real listings by location and field. New jobs are saved; duplicates are skipped.</p>
+        <div id="scraper-setup" class="notice hidden"></div>
+        <div class="grid">
+            <label>Location
+                <input type="text" id="job-location" value="Toronto, ON">
+            </label>
+            <label>Field
+                <select id="job-field">
+                    <option value="software developer">Software Developer</option>
+                    <option value="data analyst">Data / Analytics</option>
+                    <option value="machine learning">Machine Learning / AI</option>
+                    <option value="web developer">Web Development</option>
+                    <option value="devops cloud">DevOps / Cloud</option>
+                    <option value="cyber security analyst">Cybersecurity</option>
+                    <option value="software computer science">Any software role</option>
+                </select>
+            </label>
+        </div>
         <div class="actions">
-            <button type="button" id="scrape-btn">Scrape now</button>
+            <label class="inline"><input type="checkbox" id="interns-only" checked> Internships only</label>
+            <button type="button" id="scrape-btn">Search jobs</button>
             <span id="scrape-status" class="status-text"></span>
         </div>
+    </div>
+
+    <div class="card">
+        <h2>Results</h2>
         <table id="scraped-table">
             <thead>
             <tr>
@@ -145,7 +165,7 @@
             </thead>
             <tbody></tbody>
         </table>
-        <p id="scraped-empty" class="empty hidden">Nothing scraped yet. Click "Scrape now".</p>
+        <p id="scraped-empty" class="empty hidden">No jobs yet — run a search above.</p>
     </div>
 </section>
 

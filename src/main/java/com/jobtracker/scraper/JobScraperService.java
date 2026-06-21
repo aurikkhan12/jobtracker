@@ -1,24 +1,35 @@
 package com.jobtracker.scraper;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
-import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 /**
- * Phase 4 - fetches a job-board page with Jsoup, parses the listings out of the HTML, and saves
- * the new ones (skipping any it has seen before).
+ * Phase 4 - fetches real job listings from the Adzuna jobs API, filtered by location and field,
+ * and saves the new ones (skipping duplicates).
  *
- * The hard part of scraping is not the happy path - it is everything that can go wrong: the site
- * is down, slow, blocks the request, or quietly changes its HTML. Each of those is handled here
- * by logging and returning a {@link ScrapeResult} instead of letting an exception escape.
+ * Adzuna gives genuine, city-level Canadian listings, so the scraper can answer a real question:
+ * "software developer internships in Toronto, ON". The free API keys are read from configuration
+ * (adzuna.app-id / adzuna.app-key, or the ADZUNA_APP_ID / ADZUNA_APP_KEY environment variables);
+ * with no keys set, the scraper reports that clearly instead of failing.
+ *
+ * As with any external source, everything that can go wrong is handled here - keys missing, API
+ * unreachable, non-200 status, unparseable body, zero results - by logging and returning a
+ * {@link ScrapeResult} rather than letting an exception escape.
  */
 @Service
 public class JobScraperService {
@@ -26,47 +37,110 @@ public class JobScraperService {
     private static final Logger log = LoggerFactory.getLogger(JobScraperService.class);
 
     private final ScrapedJobRepository repository;
-    private final String sourceUrl;
-    private final int timeoutMillis;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
+
+    private final String appId;
+    private final String appKey;
+    private final String country;
+    private final int resultsPerPage;
+    private final String defaultLocation;
+    private final String defaultKeywords;
 
     public JobScraperService(ScrapedJobRepository repository,
-                             @Value("${scraper.source-url}") String sourceUrl,
-                             @Value("${scraper.timeout-millis:10000}") int timeoutMillis) {
+                             @Value("${adzuna.app-id:}") String appId,
+                             @Value("${adzuna.app-key:}") String appKey,
+                             @Value("${adzuna.country:ca}") String country,
+                             @Value("${adzuna.results-per-page:20}") int resultsPerPage,
+                             @Value("${scraper.default-location:Toronto, ON}") String defaultLocation,
+                             @Value("${scraper.default-keywords:software developer intern}") String defaultKeywords) {
         this.repository = repository;
-        this.sourceUrl = sourceUrl;
-        this.timeoutMillis = timeoutMillis;
+        this.appId = appId;
+        this.appKey = appKey;
+        this.country = country;
+        this.resultsPerPage = resultsPerPage;
+        this.defaultLocation = defaultLocation;
+        this.defaultKeywords = defaultKeywords;
     }
 
-    public ScrapeResult scrape() {
-        log.info("Scraping jobs from {}", sourceUrl);
+    /** True only when both Adzuna keys are present, so callers can show setup guidance. */
+    public boolean isConfigured() {
+        return StringUtils.hasText(appId) && StringUtils.hasText(appKey);
+    }
 
-        Document document;
-        try {
-            document = Jsoup.connect(sourceUrl)
-                    .userAgent("JobTracker/1.0 (personal learning project)")
-                    .timeout(timeoutMillis)
-                    .get();
-        } catch (IOException e) {
-            // Site down, timed out, DNS failure, blocked, non-2xx status, etc.
-            log.warn("Could not reach {}: {}", sourceUrl, e.getMessage());
-            return ScrapeResult.failure("Could not reach the source: " + e.getMessage());
+    public String defaultLocation() {
+        return defaultLocation;
+    }
+
+    public String defaultKeywords() {
+        return defaultKeywords;
+    }
+
+    /** Scheduler entry point: searches with the configured default location and keywords. */
+    public ScrapeResult scrape() {
+        return scrape(defaultLocation, defaultKeywords);
+    }
+
+    /**
+     * Searches Adzuna for {@code keywords} in {@code location}, saving any listings not already
+     * stored. Blank arguments fall back to the configured defaults.
+     */
+    public ScrapeResult scrape(String location, String keywords) {
+        String where = StringUtils.hasText(location) ? location.trim() : defaultLocation;
+        String what = StringUtils.hasText(keywords) ? keywords.trim() : defaultKeywords;
+
+        if (!isConfigured()) {
+            String message = "Adzuna API keys are not set. Add free keys "
+                    + "(ADZUNA_APP_ID / ADZUNA_APP_KEY) - see the README.";
+            log.warn(message);
+            return ScrapeResult.failure(message);
         }
 
-        Elements cards = document.select("div.card-content");
-        if (cards.isEmpty()) {
-            // The request succeeded but nothing matched our selector - almost always means the
-            // site changed its HTML layout. Treat it as a handled failure, not a crash.
-            log.warn("No job cards found at {} - the page layout may have changed.", sourceUrl);
-            return ScrapeResult.failure("No job listings found - the page layout may have changed.");
+        log.info("Searching Adzuna for '{}' in '{}'", what, where);
+
+        HttpResponse<String> response;
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(buildSearchUri(where, what))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Accept", "application/json")
+                    .GET()
+                    .build();
+            response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            log.warn("Could not reach the jobs API: {}", e.getMessage());
+            return ScrapeResult.failure("Could not reach the jobs API: " + e.getMessage());
+        }
+
+        if (response.statusCode() == 401 || response.statusCode() == 403) {
+            return ScrapeResult.failure("Adzuna rejected the request - check that your API keys are correct.");
+        }
+        if (response.statusCode() != 200) {
+            log.warn("Adzuna returned HTTP {}", response.statusCode());
+            return ScrapeResult.failure("Jobs API returned HTTP " + response.statusCode() + ".");
+        }
+
+        JsonNode results;
+        try {
+            results = objectMapper.readTree(response.body()).path("results");
+        } catch (Exception e) {
+            log.warn("Could not parse the jobs API response: {}", e.getMessage());
+            return ScrapeResult.failure("Could not parse the jobs API response.");
+        }
+
+        if (!results.isArray() || results.isEmpty()) {
+            return new ScrapeResult(true, 0, 0, 0,
+                    String.format("No jobs found for '%s' in '%s'. Try broadening your search.", what, where));
         }
 
         int found = 0;
         int saved = 0;
         int skipped = 0;
-        for (Element card : cards) {
-            ScrapedJob job = parseCard(card);
+        for (JsonNode node : results) {
+            ScrapedJob job = toJob(node);
             if (job == null) {
-                // A single malformed card should not abort the whole run.
                 continue;
             }
             found++;
@@ -77,38 +151,53 @@ public class JobScraperService {
                     repository.save(job);
                     saved++;
                 } catch (DataIntegrityViolationException e) {
-                    // A concurrent run (e.g. the scheduler firing while a manual /run is in flight)
-                    // inserted this same URL between the existsByUrl check above and this save. The
-                    // unique constraint did its job; count it as already-seen instead of failing the
-                    // whole scrape. (Each save() is its own transaction, so the loop can continue.)
+                    // A concurrent run inserted this URL between the check and the save; the unique
+                    // constraint did its job, so count it as already-seen and keep going.
                     skipped++;
                 }
             }
         }
 
-        String message = String.format("Found %d job(s): %d new, %d already seen.", found, saved, skipped);
+        String message = String.format("Found %d job(s) for '%s' in '%s': %d new, %d already saved.",
+                found, what, where, saved, skipped);
         log.info(message);
         return new ScrapeResult(true, found, saved, skipped, message);
     }
 
-    private ScrapedJob parseCard(Element card) {
-        String title = textOf(card, "h2.title");
-        String company = textOf(card, "h3.company");
-        String location = textOf(card, "p.location");
-        String postedDate = card.select("time").attr("datetime");
-        // abs:href resolves relative links against the page's base URI, so the stored URL is
-        // always absolute even if the source site uses relative hrefs.
-        String url = card.select("a:contains(Apply)").attr("abs:href");
+    private URI buildSearchUri(String where, String what) {
+        String url = String.format("https://api.adzuna.com/v1/api/jobs/%s/search/1", country)
+                + "?app_id=" + enc(appId)
+                + "&app_key=" + enc(appKey)
+                + "&results_per_page=" + resultsPerPage
+                + "&what=" + enc(what)
+                + "&where=" + enc(where)
+                + "&sort_by=date";
+        return URI.create(url);
+    }
+
+    private String enc(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private ScrapedJob toJob(JsonNode node) {
+        String title = clean(node.path("title").asText(""));
+        String company = clean(node.path("company").path("display_name").asText(""));
+        String location = node.path("location").path("display_name").asText("");
+        String url = node.path("redirect_url").asText("");
+        String created = node.path("created").asText("");
+        String postedDate = created.length() >= 10 ? created.substring(0, 10) : created;
 
         if (title.isBlank() || url.isBlank()) {
-            // Without at least a title and a link the record is not worth keeping.
             return null;
         }
         return new ScrapedJob(title, company, location, postedDate, url);
     }
 
-    private String textOf(Element card, String cssSelector) {
-        Element element = card.selectFirst(cssSelector);
-        return element == null ? "" : element.text().trim();
+    /** Adzuna can wrap matched terms in HTML markup; Jsoup strips it back to plain text. */
+    private String clean(String html) {
+        if (html == null || html.isBlank()) {
+            return "";
+        }
+        return Jsoup.parse(html).text().trim();
     }
 }

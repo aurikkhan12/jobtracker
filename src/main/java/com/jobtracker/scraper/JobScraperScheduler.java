@@ -27,11 +27,15 @@ public class JobScraperScheduler {
     @Scheduled(initialDelayString = "${scraper.initial-delay-millis:5000}",
             fixedDelayString = "${scraper.interval-millis:3600000}")
     public void scheduledScrape() {
+        if (!scraperService.isConfigured()) {
+            log.info("Skipping scheduled job search - Adzuna API keys not configured.");
+            return;
+        }
         try {
             ScrapeResult result = scraperService.scrape();
-            log.info("Scheduled scrape finished: {}", result.message());
+            log.info("Scheduled job search finished: {}", result.message());
         } catch (Exception e) {
-            log.error("Scheduled scrape failed unexpectedly", e);
+            log.error("Scheduled job search failed unexpectedly", e);
         }
     }
 }
