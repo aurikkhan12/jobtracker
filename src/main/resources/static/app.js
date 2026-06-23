@@ -190,17 +190,6 @@ async function deleteApplication(app) {
 }
 
 // ===== Resume matcher =====
-async function initResumeMatcher() {
-    try {
-        const status = await api("/api/resume/ai-status");
-        if (status.enabled) {
-            document.getElementById("use-ai-wrap").classList.remove("hidden");
-        }
-    } catch {
-        // AI status is best-effort; the matcher works regardless.
-    }
-}
-
 document.getElementById("match-btn").addEventListener("click", async () => {
     const jobDescription = document.getElementById("job-description").value.trim();
     const resume = document.getElementById("resume-text").value.trim();
@@ -208,13 +197,12 @@ document.getElementById("match-btn").addEventListener("click", async () => {
         toast("Paste both a job description and a resume", true);
         return;
     }
-    const useAi = document.getElementById("use-ai").checked;
     let result;
     try {
         result = await api("/api/resume/match", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ jobDescription, resume, useAi }),
+            body: JSON.stringify({ jobDescription, resume }),
         });
     } catch (error) {
         toast(error.message, true);
@@ -229,13 +217,6 @@ document.getElementById("match-btn").addEventListener("click", async () => {
     renderChips("missing-keywords", result.missing, "missing");
     renderChips("matched-keywords", result.matched, "matched");
 
-    const aiBox = document.getElementById("ai-suggestions");
-    if (result.aiSuggestions) {
-        document.getElementById("ai-text").textContent = result.aiSuggestions;
-        aiBox.classList.remove("hidden");
-    } else {
-        aiBox.classList.add("hidden");
-    }
     document.getElementById("match-results").scrollIntoView({ behavior: "smooth" });
 });
 
@@ -277,9 +258,7 @@ async function initScraper() {
 document.getElementById("scrape-btn").addEventListener("click", async () => {
     const statusEl = document.getElementById("scrape-status");
     const location = document.getElementById("job-location").value.trim();
-    const field = document.getElementById("job-field").value;
-    const internsOnly = document.getElementById("interns-only").checked;
-    const keywords = (field + (internsOnly ? " intern" : "")).trim();
+    const keywords = document.getElementById("job-field").value;
 
     statusEl.textContent = "Searching...";
     try {
@@ -321,6 +300,5 @@ async function loadScrapedJobs() {
 
 // ===== Startup =====
 loadApplications();
-initResumeMatcher();
 initScraper();
 loadScrapedJobs();

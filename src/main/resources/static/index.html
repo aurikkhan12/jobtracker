@@ -92,9 +92,6 @@
             </label>
         </div>
         <div class="actions">
-            <label id="use-ai-wrap" class="inline hidden">
-                <input type="checkbox" id="use-ai"> Also ask Claude for suggestions
-            </label>
             <button type="button" id="match-btn">Match</button>
         </div>
     </div>
@@ -115,10 +112,6 @@
                 <div id="matched-keywords" class="chips"></div>
             </div>
         </div>
-        <div id="ai-suggestions" class="ai-box hidden">
-            <h3>Claude's suggestions</h3>
-            <pre id="ai-text"></pre>
-        </div>
     </div>
 </section>
 
@@ -126,7 +119,7 @@
 <section id="scraper" class="panel">
     <div class="card">
         <h2>Find jobs</h2>
-        <p class="help">Search real listings by location and field. New jobs are saved; duplicates are skipped.</p>
+        <p class="help">Search real internship listings by location and field. New jobs are saved; duplicates are skipped.</p>
         <div id="scraper-setup" class="notice hidden"></div>
         <div class="grid">
             <label>Location
@@ -134,18 +127,17 @@
             </label>
             <label>Field
                 <select id="job-field">
-                    <option value="software developer">Software Developer</option>
-                    <option value="data analyst">Data / Analytics</option>
-                    <option value="machine learning">Machine Learning / AI</option>
-                    <option value="web developer">Web Development</option>
-                    <option value="devops cloud">DevOps / Cloud</option>
-                    <option value="cyber security analyst">Cybersecurity</option>
-                    <option value="software computer science">Any software role</option>
+                    <option value="software developer intern">Software Developer</option>
+                    <option value="data analyst intern">Data / Analytics</option>
+                    <option value="machine learning intern">Machine Learning / AI</option>
+                    <option value="web developer intern">Web Development</option>
+                    <option value="devops cloud intern">DevOps / Cloud</option>
+                    <option value="cyber security intern">Cybersecurity</option>
+                    <option value="software intern">Any software role</option>
                 </select>
             </label>
         </div>
         <div class="actions">
-            <label class="inline"><input type="checkbox" id="interns-only" checked> Internships only</label>
             <button type="button" id="scrape-btn">Search jobs</button>
             <span id="scrape-status" class="status-text"></span>
         </div>

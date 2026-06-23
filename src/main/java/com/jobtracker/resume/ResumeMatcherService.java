@@ -15,8 +15,7 @@ import java.util.regex.Pattern;
  * Phase 5 - compares a resume against a job description using plain string processing.
  *
  * The approach: pull distinct, meaningful words out of the job description, then check which ones
- * also appear in the resume. The words that do not are the gaps worth addressing. No AI is
- * involved here - that is an optional layer on top (see {@link ClaudeResumeAdvisor}).
+ * also appear in the resume. The words that do not are the gaps worth addressing.
  */
 @Service
 public class ResumeMatcherService {
@@ -55,7 +54,7 @@ public class ResumeMatcherService {
         double percentage = total == 0 ? 0.0 : (matched.size() * 100.0) / total;
         double rounded = Math.round(percentage * 10.0) / 10.0;
 
-        return new KeywordMatchResult(total, matched.size(), rounded, matched, missing, null);
+        return new KeywordMatchResult(total, matched.size(), rounded, matched, missing);
     }
 
     /** Distinct, meaningful keywords from a job description. */

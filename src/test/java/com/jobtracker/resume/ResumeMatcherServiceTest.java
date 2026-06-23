@@ -18,7 +18,6 @@ class ResumeMatcherServiceTest {
         assertThat(result.matched()).contains("java", "developer", "spring", "boot", "sql");
         assertThat(result.missing()).contains("docker");
         assertThat(result.matchPercentage()).isGreaterThan(0.0);
-        assertThat(result.aiSuggestions()).isNull();
     }
 
     @Test

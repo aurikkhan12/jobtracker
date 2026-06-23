@@ -182,8 +182,6 @@ tr:last-child td { border-bottom: none; }
 .chip.missing { background: var(--danger-soft); border-color: #fecaca; color: var(--danger); }
 .chip.matched { background: var(--ok-soft); border-color: #a7f3d0; color: var(--ok); }
 
-.ai-box { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 16px; }
-.ai-box pre { white-space: pre-wrap; font-family: inherit; font-size: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin: 0; }
 
 .status-text { color: var(--muted); font-size: 14px; }
 a { color: var(--accent); }
