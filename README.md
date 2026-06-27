@@ -8,19 +8,19 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Maven](https://img.shields.io/badge/Build-Maven-C71A36?logo=apachemaven&logoColor=white)
 ![H2](https://img.shields.io/badge/Database-H2%20%2F%20PostgreSQL-4479A1?logo=postgresql&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-13%20passing-success)
+![Tests](https://img.shields.io/badge/Tests-15%20passing-success)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
 **A job-application tracker that grows from a bare-bones Java console program into a full Spring Boot web app —**
 **REST API, relational persistence, a scheduled web scraper, and a resume keyword matcher.**
 
-[Features](#-features) · [Live preview](#-preview) · [Architecture](#-architecture) · [Quick start](#-quick-start) · [API](#-rest-api) · [What it demonstrates](#-skills-demonstrated)
+[Features](#features) · [Live preview](#preview) · [Architecture](#architecture) · [Quick start](#quick-start) · [API](#rest-api) · [What it demonstrates](#skills-demonstrated)
 
 </div>
 
 ---
 
-## 📌 Overview
+## Overview
 
 I built this to learn backend engineering the way it actually fits together — so instead of jumping
 straight to a framework, the project is structured in **six phases**, each one adding a real layer of
@@ -34,20 +34,20 @@ clean layering, and the kind of edge-case handling that separates a demo from so
 
 ---
 
-## ✨ Features
+## Features
 
-| | Phase | What it does |
-|---|------|---------------|
-| 🧱 | **1 · Pure Java** | In-memory CRUD from the terminal using `ArrayList` + `Scanner` — zero frameworks, nothing hidden |
-| 🌐 | **2 · REST API** | Clean `controller → service → repository` layering, full CRUD, bean validation, RFC-9457 error responses |
-| 🗄️ | **3 · Persistence** | JPA/Hibernate entities on a file-based **H2** database (survives restarts); swap to **PostgreSQL** with one config change |
-| 🤖 | **4 · Job search** | Pulls **real listings from the Adzuna API**, filtered by location + field, on a `@Scheduled` job — with duplicate-skipping and graceful failure handling |
-| 📄 | **5 · Resume matcher** | Extracts keywords from a job posting and flags which ones your resume is missing, with a coverage score |
-| 💻 | **6 · Web UI** | Vanilla HTML/CSS/JS: applications table with status badges, deadline highlighting, add/edit form, and the matcher |
+| Phase | What it does |
+|------|---------------|
+| **1 · Pure Java** | In-memory CRUD from the terminal using `ArrayList` + `Scanner` — zero frameworks, nothing hidden |
+| **2 · REST API** | Clean `controller → service → repository` layering, full CRUD, bean validation, RFC-9457 error responses |
+| **3 · Persistence** | JPA/Hibernate entities on a file-based **H2** database (survives restarts); swap to **PostgreSQL** with one config change |
+| **4 · Job search** | Pulls **real listings from the Adzuna API**, filtered by location + field, on a `@Scheduled` job — with duplicate-skipping and graceful failure handling |
+| **5 · Resume matcher** | Extracts keywords from a job posting and flags which ones your resume is missing, with a coverage score |
+| **6 · Web UI** | Vanilla HTML/CSS/JS: applications table with status badges, deadline highlighting, add/edit form, and the matcher |
 
 ---
 
-## 🖼 Preview
+## Preview
 
 <div align="center">
 <img src="docs/ui-preview.svg" alt="The applications dashboard: a table of job applications with colour-coded status badges and deadline highlighting" width="92%" />
@@ -60,7 +60,7 @@ the scraped-jobs feed.
 
 ---
 
-## 🏗 Architecture
+## Architecture
 
 A standard layered Spring Boot architecture — each layer has one job, and dependencies point inward.
 
@@ -115,7 +115,7 @@ sequenceDiagram
 
 ---
 
-## 🛠 Tech stack
+## Tech stack
 
 | Layer | Technology |
 |-------|------------|
@@ -129,7 +129,7 @@ sequenceDiagram
 
 ---
 
-## 🚀 Quick start
+## Quick start
 
 ### Prerequisites
 - **JDK 21** — check with `java -version`. (Maven is **not** required: the bundled wrapper fetches it.)
@@ -142,7 +142,7 @@ cd jobtracker
 ./mvnw spring-boot:run
 ```
 
-Open **http://localhost:8080** 🎉 — use the **Find jobs** tab to search real listings by location
+Open **http://localhost:8080** — use the **Find jobs** tab to search real listings by location
 and field.
 
 ### Enable live job search (free, ~30 seconds)
@@ -176,7 +176,7 @@ of failing.
 
 ---
 
-## 🔌 REST API
+## REST API
 
 ### Applications
 
@@ -212,7 +212,7 @@ Invalid or malformed requests return a consistent RFC-9457 `application/problem+
 
 ---
 
-## 🗃 Data model
+## Data model
 
 ```mermaid
 classDiagram
@@ -252,7 +252,7 @@ the datasource block in `application.properties`; no Java code moves.
 
 ---
 
-## 🧪 Quality & testing
+## Quality & testing
 
 **13 automated tests** run on every build — fast, hermetic (in-memory DB, no network):
 
@@ -271,7 +271,7 @@ interviewers like to dig into:
 
 ---
 
-## 📂 Project structure
+## Project structure
 
 ```
 jobtracker/
@@ -297,7 +297,7 @@ jobtracker/
 
 ---
 
-## 🎯 Skills demonstrated
+## Skills demonstrated
 
 `Java 21` · `Spring Boot` · `REST API design` · `Spring Data JPA / Hibernate` · `relational data modelling`
 · `bean validation` · `centralised exception handling` · `dependency injection` · `scheduled tasks`
@@ -306,7 +306,7 @@ jobtracker/
 
 ---
 
-## 📜 License
+## License
 
 Released under the [MIT License](LICENSE).
 
